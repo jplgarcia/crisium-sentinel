@@ -37,6 +37,12 @@ local cases = {
     { "falling_behind", "at input 9: 40 inputs pending", "warn", false },
     { "fee_ceiling", "at nonce 4", "self", false },
     { "insufficient_funds", "at nonce 4: needs 10 wei, has 1 wei", "self", false },
+    { "rpc_unreachable", "crisium's RPC (rpc.example) gave no answer to 2 polls in a row: Connection refused",
+        "operator", false },
+    { "rpc_stale", "at block 900: crisium's RPC (rpc.example) serves a head 300 s old (limit 120 s)", "operator", false },
+    { "rpc_behind", "at block 900: crisium's RPC (rpc.example) is 12 blocks behind the second source", "warn", false },
+    { "signer_low_balance", "signer " .. T .. " holds 0.01 ETH, below 0.12 ETH", "operator", false },
+    { "chainwatch_ok", "rpc_stale cleared: at block 901", "self", false },
     { "some_future_kind", "at epoch 9", "operator", false },
 }
 
@@ -77,6 +83,11 @@ assert(lines[1]:find('"epoch":"3"', 1, true) and lines[1]:find(H1, 1, true), "su
 assert(lines[14]:find('"job":"advanceMatch"', 1, true) and lines[14]:find('"block":"120"', 1, true), "job parsing")
 assert(lines[#lines]:find('"input":"5"', 1, true), "distinct input kept")
 assert(not lines[7]:find('"rts"', 1, true), "no internal references in alarms")
+for _, l in ipairs(lines) do
+    if l:find('"kind":"signer_low_balance"', 1, true) then
+        assert(l:find('"signer":"' .. T .. '"', 1, true), "signer parsing")
+    end
+end
 local runbook = os.getenv("CRISIUM_ALERTS_RUNBOOK")
 if runbook and runbook ~= "" then
     assert(lines[1]:find('"runbook":"https://runbook.example/', 1, true), "runbook link per kind")

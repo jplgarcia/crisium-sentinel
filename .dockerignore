@@ -11,3 +11,4 @@ machine-emulator/doc/recipes/*
 !machine-emulator/doc/recipes/*.lua
 handler/test.lua
 handler/test.sh
+test

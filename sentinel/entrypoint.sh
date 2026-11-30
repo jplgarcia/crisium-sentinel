@@ -2,7 +2,8 @@
 # Starts crisium as a sentinel for one application:
 #   1. downloads the application's template (TEMPLATE_URL, a .tar.gz of a stored machine) once;
 #   2. stores the epoch-0 checkpoint and checks the template against getTemplateHash() (preflight.lua);
-#   3. runs crisium with the anomaly handler (handler/crisium_alerts.lua).
+#   3. runs crisium with the anomaly handler (handler/crisium_alerts.lua), and next to it chainwatch.py
+#      (RPC head age, a second RPC, the defenders' balances) with the same handler.
 # Everything it keeps is under DATA_DIR (a volume), so a restart resumes where it stopped.
 set -eu
 
@@ -98,6 +99,14 @@ set -- --rpc="$crisium_rpc" --application="$APPLICATION" --state="$state" --chec
 [ -n "${POLL_INTERVAL:-}" ] && set -- "$@" --poll-interval="$POLL_INTERVAL"
 # shellcheck disable=SC2086 # CRISIUM_ARGS is a list of extra crisium options
 [ -n "${CRISIUM_ARGS:-}" ] && set -- "$@" $CRISIUM_ARGS
+
+# Checks crisium does not make (sentinel/chainwatch.py): its RPC's head age, a second RPC, the defenders'
+# balances. Same handler, same log and webhook. CHAIN_WATCH=0 turns it off.
+if [ "${CHAIN_WATCH:-1}" != 0 ]; then
+    export CHAIN_RPC="$crisium_rpc" CHAINWATCH_STATUS="$DATA_DIR/chainwatch.status"
+    python3 "$SENTINEL/chainwatch.py" --check || fail "chainwatch: bad configuration"
+    python3 "$SENTINEL/chainwatch.py" &
+fi
 
 log "starting crisium (template $template_hash, provider $provider)"
 cd "$RECIPES"

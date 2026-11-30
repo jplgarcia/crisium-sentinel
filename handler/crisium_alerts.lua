@@ -173,6 +173,35 @@ local KINDS = {
         summary = "The signer cannot pay a transaction (validator mode).",
         action = "Top up the signer.",
     },
+
+    -- Checks crisium does not make, run next to it by the sentinel (sentinel/chainwatch.py).
+    rpc_unreachable = {
+        severity = "operator", recipients = OPERATOR, foreclosure = false,
+        summary = "crisium's RPC does not answer: every crisium alarm is silent until it does.",
+        action = "Check the provider (status page, key, quota) or switch RPC_URL to another provider.",
+    },
+    rpc_stale = {
+        severity = "operator", recipients = OPERATOR, foreclosure = false,
+        summary = "crisium's RPC answers but its latest block is old: every crisium alarm is silent until it moves.",
+        action = "If a second source is ahead, the provider is stuck: switch RPC_URL. If both are at the same "
+            .. "block, the chain itself has stopped; watch the dispute clocks once it resumes.",
+    },
+    rpc_behind = {
+        severity = "warn", recipients = OPERATOR, foreclosure = false,
+        summary = "crisium's RPC lags the second source: crisium's alarms arrive that many blocks late.",
+        action = "Watch whether the lag grows; switch RPC_URL if it does.",
+    },
+    signer_low_balance = {
+        severity = "operator", recipients = DEFENDERS, foreclosure = false,
+        summary = "A defender's signer holds less than one bond plus gas for its moves: in a dispute it could "
+            .. "not join or answer in time.",
+        action = "Top up the signer before a dispute starts.",
+    },
+    chainwatch_ok = {
+        severity = "self", recipients = SELF, foreclosure = false,
+        summary = "A condition the sentinel reported has cleared.",
+        action = "None.",
+    },
 }
 
 local UNKNOWN = {
@@ -211,6 +240,7 @@ local function parse(message)
     s.block = message:match("block (%d+)")
     s.nonce = message:match("nonce (%d+)")
     s.sentry = message:match("sentry (0x%x+)")
+    s.signer = message:match("signer (0x%x+)")
     local hashes = {}
     for h in message:gmatch(HASH) do
         hashes[#hashes + 1] = h
@@ -327,6 +357,7 @@ local function fields_of(alarm, full)
     add(block_label, s.block and ("block " .. s.block), true)
     add("Tournament", s.tournament and ("`" .. (full and s.tournament or short_hash(s.tournament)) .. "`"), true)
     add("Sentry", s.sentry and ("`" .. (full and s.sentry or short_hash(s.sentry)) .. "`"), true)
+    add("Signer", s.signer and ("`" .. s.signer .. "`"), true)
     add("Nonce", s.nonce, true)
     if full then
         add("Notify", table.concat(alarm.recipients or {}, ", "), true)
