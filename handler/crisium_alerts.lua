@@ -121,8 +121,8 @@ local KINDS = {
     conflicting_claim = {
         severity = "warn", recipients = DEFENDERS, foreclosure = false,
         summary = "A commitment joined that differs from crisium's.",
-        action = "A dispute started. Compare the join's finalStateHash with ours (crisium compares only the "
-            .. "commitment): same final state is griefing; a different one needs the defenders up and on time.",
+        action = "A dispute started. Whatever the rival's final state, check that the sling is up, funded and "
+            .. "playing, and how much of its clock remains.",
     },
     lost_match = {
         severity = "operator", recipients = { "operator on-call", "leads" }, foreclosure = true,
